@@ -1,0 +1,19 @@
+{
+  "uid": "webhook_receiver",
+  "type": "app-function",
+  "config": {
+    "entrypoint": "/app/functions/webhook-receiver.js",
+    "secretKeys": [
+      "HUBSPOT_CLIENT_SECRET",
+      "WEBHOOK_TARGET_URL",
+      "OFFICE_ZIP",
+      "SERVICE_RADIUS_MILES",
+      "LEADFIT_ENV",
+      "CENSUS_API_KEY"
+    ],
+    "endpoint": {
+      "path": "leadfit/webhook",
+      "methods": ["POST"]
+    }
+  }
+}

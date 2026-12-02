@@ -1,0 +1,18 @@
+{
+  "uid": "leadfit_webhooks",
+  "type": "webhooks",
+  "config": {
+    "settings": {
+      "targetUrl": "${WEBHOOK_TARGET_URL}",
+      "maxConcurrentRequests": 10
+    },
+    "subscriptions": {
+      "crmObjects": [
+        { "subscriptionType": "object.creation", "objectType": "contact", "active": true },
+        { "subscriptionType": "object.propertyChange", "objectType": "contact", "propertyName": "zip", "active": true },
+        { "subscriptionType": "object.propertyChange", "objectType": "contact", "propertyName": "country", "active": true },
+        { "subscriptionType": "object.propertyChange", "objectType": "contact", "propertyName": "leadfit_project_type", "active": true }
+      ]
+    }
+  }
+}

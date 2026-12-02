@@ -63,6 +63,31 @@ async function updateContact(contactId, properties, options) {
   return request('PATCH', `/crm/v3/objects/contacts/${encodeURIComponent(contactId)}`, { properties }, options);
 }
 
+// Batch endpoints take at most 100 inputs per call.
+const BATCH_LIMIT = 100;
+const chunks = (items) => Array.from({ length: Math.ceil(items.length / BATCH_LIMIT) }, (_, i) => items.slice(i * BATCH_LIMIT, (i + 1) * BATCH_LIMIT));
+
+// Missing (deleted or merged) contacts are reported under `errors` and left out of `results`.
+async function batchReadContacts(ids, properties, options) {
+  const results = [];
+  for (const part of chunks(ids)) {
+    const data = await request(
+      'POST',
+      '/crm/v3/objects/contacts/batch/read',
+      { properties, inputs: part.map((id) => ({ id: String(id) })) },
+      options,
+    );
+    results.push(...((data && data.results) || []));
+  }
+  return results;
+}
+
+async function batchUpdateContacts(inputs, options) {
+  for (const part of chunks(inputs)) {
+    await request('POST', '/crm/v3/objects/contacts/batch/update', { inputs: part }, options);
+  }
+}
+
 async function createDealForContact({ contactId, dealname, amount }, options) {
   const deal = await request(
     'POST',
@@ -86,4 +111,12 @@ async function createDealForContact({ contactId, dealname, amount }, options) {
   return deal.id;
 }
 
-module.exports = { HubSpotApiError, describeHubSpotError, request, updateContact, createDealForContact };
+module.exports = {
+  HubSpotApiError,
+  describeHubSpotError,
+  request,
+  updateContact,
+  batchReadContacts,
+  batchUpdateContacts,
+  createDealForContact,
+};

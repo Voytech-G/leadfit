@@ -55,6 +55,26 @@ var require_hubspot = __commonJS({
     async function updateContact(contactId, properties, options) {
       return request("PATCH", `/crm/v3/objects/contacts/${encodeURIComponent(contactId)}`, { properties }, options);
     }
+    var BATCH_LIMIT = 100;
+    var chunks = (items) => Array.from({ length: Math.ceil(items.length / BATCH_LIMIT) }, (_, i) => items.slice(i * BATCH_LIMIT, (i + 1) * BATCH_LIMIT));
+    async function batchReadContacts(ids, properties, options) {
+      const results = [];
+      for (const part of chunks(ids)) {
+        const data = await request(
+          "POST",
+          "/crm/v3/objects/contacts/batch/read",
+          { properties, inputs: part.map((id) => ({ id: String(id) })) },
+          options
+        );
+        results.push(...data && data.results || []);
+      }
+      return results;
+    }
+    async function batchUpdateContacts(inputs, options) {
+      for (const part of chunks(inputs)) {
+        await request("POST", "/crm/v3/objects/contacts/batch/update", { inputs: part }, options);
+      }
+    }
     async function createDealForContact2({ contactId, dealname, amount }, options) {
       const deal = await request(
         "POST",
@@ -77,7 +97,15 @@ var require_hubspot = __commonJS({
       );
       return deal.id;
     }
-    module2.exports = { HubSpotApiError: HubSpotApiError2, describeHubSpotError: describeHubSpotError2, request, updateContact, createDealForContact: createDealForContact2 };
+    module2.exports = {
+      HubSpotApiError: HubSpotApiError2,
+      describeHubSpotError: describeHubSpotError2,
+      request,
+      updateContact,
+      batchReadContacts,
+      batchUpdateContacts,
+      createDealForContact: createDealForContact2
+    };
   }
 });
 

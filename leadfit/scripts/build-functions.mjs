@@ -10,7 +10,7 @@ import path from 'node:path';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-const FUNCTIONS = ['get-lead-fit', 'create-consultation-deal'];
+const FUNCTIONS = ['get-lead-fit', 'create-consultation-deal', 'webhook-receiver'];
 
 for (const name of FUNCTIONS) {
   await build({

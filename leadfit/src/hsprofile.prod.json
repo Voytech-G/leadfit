@@ -1,6 +1,7 @@
 {
   "accountId": 149912616,
   "variables": {
-    "APP_NAME_SUFFIX": ""
+    "APP_NAME_SUFFIX": "",
+    "WEBHOOK_TARGET_URL": "https://149912616.hs-sites-eu1.com/hs/serverless/leadfit/webhook"
   }
 }

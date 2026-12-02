@@ -1,0 +1,12 @@
+{
+  "uid": "leadfit_card",
+  "type": "card",
+  "config": {
+    "name": "Lead Fit",
+    "location": "crm.record.tab",
+    "entrypoint": "/app/cards/LeadFitCard.tsx",
+    "objectTypes": [
+      "contacts"
+    ]
+  }
+}

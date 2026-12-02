@@ -1,0 +1,14 @@
+{
+  "name": "leadfit",
+  "version": "0.1.0",
+  "private": true,
+  "description": "LeadFit lab app (HubSpot CRM Customization 201 Bootcamp). Project root is not uploaded; only src/ is.",
+  "scripts": {
+    "test": "node --test",
+    "build:functions": "node scripts/build-functions.mjs",
+    "check": "npm test && npm run build:functions"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "name": "leadfit-functions",
+  "version": "0.1.0",
+  "private": true,
+  "description": "LeadFit app functions. No runtime dependencies: Node 24 provides fetch and AbortSignal.timeout.",
+  "dependencies": {}
+}

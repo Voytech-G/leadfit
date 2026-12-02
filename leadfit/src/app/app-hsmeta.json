@@ -1,0 +1,34 @@
+{
+  "uid": "leadfit_app",
+  "type": "app",
+  "config": {
+    "description": "Rates home remodeling leads before the design consultation: service-area distance plus US Census area data, and books a consultation deal. Lab app for the HubSpot Academy CRM Customization 201 Bootcamp.",
+    "name": "LeadFit${APP_NAME_SUFFIX}",
+    "distribution": "private",
+    "auth": {
+      "type": "static",
+      "requiredScopes": [
+        "oauth",
+        "crm.objects.contacts.read",
+        "crm.objects.contacts.write",
+        "crm.objects.deals.read",
+        "crm.objects.deals.write",
+        "crm.schemas.contacts.read",
+        "crm.schemas.contacts.write"
+      ],
+      "optionalScopes": [],
+      "conditionallyRequiredScopes": []
+    },
+    "permittedUrls": {
+      "fetch": [],
+      "iframe": [],
+      "img": []
+    },
+    "support": {
+      "supportEmail": "support@example.com",
+      "documentationUrl": "https://example.com/docs",
+      "supportUrl": "https://example.com/support",
+      "supportPhone": "+18005555555"
+    }
+  }
+}

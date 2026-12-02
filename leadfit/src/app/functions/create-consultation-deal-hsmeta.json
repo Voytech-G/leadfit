@@ -1,0 +1,8 @@
+{
+  "uid": "create_consultation_deal",
+  "type": "app-function",
+  "config": {
+    "entrypoint": "/app/functions/create-consultation-deal.js",
+    "secretKeys": []
+  }
+}

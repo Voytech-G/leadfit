@@ -1,0 +1,26 @@
+# Dependencies and build output
+node_modules/
+**/dist/
+**/.hs-dist/
+
+# Secrets and local env
+.env
+.env.*
+*.local.json
+
+# Course materials and personal files (never pushed)
+docs/session */
+docs/*.docx
+screenshots/
+
+# Personal working notes: bootcamp brief, account IDs, stage log (local only)
+/CLAUDE.md
+docs/superpowers/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+
+# Local dev server cache
+.vite/

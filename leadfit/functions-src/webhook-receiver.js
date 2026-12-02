@@ -16,6 +16,9 @@ const { readSettings } = require('./lib/settings');
 const { geocodeZip } = require('./lib/geo');
 const { fetchAreaData } = require('./lib/census');
 const { batchReadContacts, batchUpdateContacts, HubSpotApiError } = require('./lib/hubspot');
+const { captureError } = require('./lib/telemetry');
+
+const FUNCTION_NAME = 'webhook_receiver';
 
 const reply = (statusCode, body) => ({ statusCode, body });
 
@@ -26,6 +29,10 @@ exports.main = async (context) => {
   const targetUrl = process.env.WEBHOOK_TARGET_URL;
   if (!clientSecret || !targetUrl) {
     console.error('webhook_receiver: HUBSPOT_CLIENT_SECRET or WEBHOOK_TARGET_URL secret is missing');
+    await captureError(new Error('HUBSPOT_CLIENT_SECRET or WEBHOOK_TARGET_URL secret is missing'), {
+      functionName: FUNCTION_NAME,
+      tags: { step: 'setup' },
+    });
     return reply(500, { ok: false });
   }
 
@@ -57,6 +64,7 @@ exports.main = async (context) => {
   } catch (err) {
     const detail = err instanceof HubSpotApiError ? ` ${err.status}: ${err.detail}` : '';
     console.error(`webhook_receiver failed: ${err.name}: ${err.message}${detail}`);
+    await captureError(err, { functionName: FUNCTION_NAME, tags: { step: 'batch' } });
     return reply(500, { ok: false });
   }
 };

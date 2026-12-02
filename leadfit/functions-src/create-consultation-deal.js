@@ -2,6 +2,7 @@
 // as a deal in the default pipeline, associated to the contact.
 
 const { createDealForContact, describeHubSpotError, HubSpotApiError } = require('./lib/hubspot');
+const { captureError } = require('./lib/telemetry');
 
 const PROJECT_LABELS = {
   bathroom: 'Bathroom',
@@ -32,6 +33,7 @@ exports.main = async (context) => {
   } catch (err) {
     const status = err instanceof HubSpotApiError ? err.status : 500;
     console.error(`create_consultation_deal failed: ${err.name} ${status}: ${err.detail || err.message}`);
+    await captureError(err, { functionName: 'create_consultation_deal', tags: { status: String(status) } });
     return { statusCode: status, body: { ok: false, error: describeHubSpotError(status) } };
   }
 };

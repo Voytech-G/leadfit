@@ -10,6 +10,7 @@ const { fetchAreaData, CensusConfigError } = require('./lib/census');
 const { readSettings, SettingsError } = require('./lib/settings');
 const { updateContact, describeHubSpotError, HubSpotApiError } = require('./lib/hubspot');
 const { PROJECT_TYPES, toContactProperties } = require('./lib/properties');
+const { captureError } = require('./lib/telemetry');
 
 exports.main = async (context) => {
   const parameters = context.parameters || {};
@@ -58,6 +59,7 @@ exports.main = async (context) => {
       const status = err instanceof HubSpotApiError ? err.status : 500;
       console.error(`get_lead_fit could not save contact ${contactId}: ${err.name} ${status}: ${err.detail || err.message}`);
       saveError = describeHubSpotError(status);
+      await captureError(err, { functionName: 'get_lead_fit', tags: { step: 'save', status: String(status) } });
     }
 
     return {
@@ -79,6 +81,7 @@ exports.main = async (context) => {
   } catch (err) {
     console.error(`get_lead_fit failed: ${err.name}: ${err.message}`);
     const isSetup = err instanceof SettingsError || err instanceof CensusConfigError;
+    await captureError(err, { functionName: 'get_lead_fit', tags: { step: isSetup ? 'setup' : 'check' } });
     return {
       statusCode: 500,
       body: {

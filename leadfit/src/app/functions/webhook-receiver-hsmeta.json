@@ -9,11 +9,14 @@
       "OFFICE_ZIP",
       "SERVICE_RADIUS_MILES",
       "LEADFIT_ENV",
-      "CENSUS_API_KEY"
+      "CENSUS_API_KEY",
+      "SENTRY_DSN"
     ],
     "endpoint": {
       "path": "leadfit/webhook",
-      "methods": ["POST"]
+      "methods": [
+        "POST"
+      ]
     }
   }
 }

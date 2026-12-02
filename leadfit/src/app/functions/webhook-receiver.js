@@ -577,6 +577,90 @@ var require_hubspot = __commonJS({
   }
 });
 
+// functions-src/lib/telemetry.js
+var require_telemetry = __commonJS({
+  "functions-src/lib/telemetry.js"(exports2, module2) {
+    var crypto = require("node:crypto");
+    var SEND_TIMEOUT_MS = 2e3;
+    var CLIENT = "leadfit-telemetry/1.0";
+    var SECRET_ENV_NAMES = ["CENSUS_API_KEY", "HUBSPOT_CLIENT_SECRET", "PRIVATE_APP_ACCESS_TOKEN", "SENTRY_DSN"];
+    function parseDsn(dsn) {
+      try {
+        const url = new URL(dsn);
+        const projectId = url.pathname.replace(/^\/+|\/+$/g, "");
+        if (!url.username || !/^\d+$/.test(projectId)) return null;
+        return {
+          publicKey: url.username,
+          envelopeUrl: `${url.protocol}//${url.host}/api/${projectId}/envelope/`
+        };
+      } catch {
+        return null;
+      }
+    }
+    function scrub(text, env) {
+      let out = String(text ?? "");
+      for (const name of SECRET_ENV_NAMES) {
+        const value = env[name];
+        if (value && value.length >= 8) out = out.split(value).join("[redacted]");
+      }
+      return out;
+    }
+    function toFrames(stack) {
+      const frames = [];
+      for (const line of String(stack || "").split("\n").slice(1)) {
+        const m = line.match(/^\s*at (?:(.+?) \()?(.+?):(\d+):(\d+)\)?$/);
+        if (m) frames.push({ function: m[1] || "?", filename: m[2], lineno: Number(m[3]), colno: Number(m[4]) });
+      }
+      return frames.reverse();
+    }
+    function buildEvent(error, { functionName, tags = {}, extra = {} }, env, now) {
+      const err = error instanceof Error ? error : new Error(String(error));
+      const value = scrub(err.message, env);
+      const stack = scrub(err.stack, env);
+      return {
+        event_id: crypto.randomUUID().replace(/-/g, ""),
+        timestamp: now.getTime() / 1e3,
+        platform: "node",
+        level: "error",
+        logger: "leadfit",
+        environment: env.LEADFIT_ENV || "unknown",
+        tags: { function: functionName, ...tags },
+        extra,
+        exception: { values: [{ type: err.name || "Error", value, stacktrace: { frames: toFrames(stack) } }] }
+      };
+    }
+    function buildEnvelope(event, dsn, now) {
+      const header = { event_id: event.event_id, sent_at: now.toISOString(), dsn };
+      return `${JSON.stringify(header)}
+${JSON.stringify({ type: "event" })}
+${JSON.stringify(event)}
+`;
+    }
+    async function captureError2(error, meta, { env = process.env, fetchImpl = fetch, now = /* @__PURE__ */ new Date() } = {}) {
+      try {
+        const target = env.SENTRY_DSN ? parseDsn(env.SENTRY_DSN) : null;
+        if (!target) return false;
+        const event = buildEvent(error, meta, env, now);
+        const res = await fetchImpl(target.envelopeUrl, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/x-sentry-envelope",
+            "X-Sentry-Auth": `Sentry sentry_version=7, sentry_key=${target.publicKey}, sentry_client=${CLIENT}`
+          },
+          body: buildEnvelope(event, env.SENTRY_DSN, now),
+          signal: AbortSignal.timeout(SEND_TIMEOUT_MS)
+        });
+        if (!res.ok) console.warn(`telemetry: Sentry answered ${res.status}`);
+        return res.ok;
+      } catch (err) {
+        console.warn(`telemetry: could not reach Sentry (${err && err.name})`);
+        return false;
+      }
+    }
+    module2.exports = { parseDsn, scrub, toFrames, buildEvent, buildEnvelope, captureError: captureError2 };
+  }
+});
+
 // functions-src/webhook-receiver.js
 var { verifyRequestV3 } = require_signature();
 var { rateWebhookBatch } = require_webhook_batch();
@@ -584,6 +668,8 @@ var { readSettings } = require_settings();
 var { geocodeZip } = require_geo();
 var { fetchAreaData } = require_census();
 var { batchReadContacts, batchUpdateContacts, HubSpotApiError } = require_hubspot();
+var { captureError } = require_telemetry();
+var FUNCTION_NAME = "webhook_receiver";
 var reply = (statusCode, body) => ({ statusCode, body });
 exports.main = async (context) => {
   const startedAt = Date.now();
@@ -591,6 +677,10 @@ exports.main = async (context) => {
   const targetUrl = process.env.WEBHOOK_TARGET_URL;
   if (!clientSecret || !targetUrl) {
     console.error("webhook_receiver: HUBSPOT_CLIENT_SECRET or WEBHOOK_TARGET_URL secret is missing");
+    await captureError(new Error("HUBSPOT_CLIENT_SECRET or WEBHOOK_TARGET_URL secret is missing"), {
+      functionName: FUNCTION_NAME,
+      tags: { step: "setup" }
+    });
     return reply(500, { ok: false });
   }
   const check = verifyRequestV3({
@@ -620,6 +710,7 @@ exports.main = async (context) => {
   } catch (err) {
     const detail = err instanceof HubSpotApiError ? ` ${err.status}: ${err.detail}` : "";
     console.error(`webhook_receiver failed: ${err.name}: ${err.message}${detail}`);
+    await captureError(err, { functionName: FUNCTION_NAME, tags: { step: "batch" } });
     return reply(500, { ok: false });
   }
 };

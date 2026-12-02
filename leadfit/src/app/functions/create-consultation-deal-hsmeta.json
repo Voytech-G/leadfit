@@ -3,6 +3,9 @@
   "type": "app-function",
   "config": {
     "entrypoint": "/app/functions/create-consultation-deal.js",
-    "secretKeys": []
+    "secretKeys": [
+      "LEADFIT_ENV",
+      "SENTRY_DSN"
+    ]
   }
 }
